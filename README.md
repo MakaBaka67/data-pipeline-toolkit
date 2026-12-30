@@ -16,8 +16,8 @@ reporting), reimplemented in plain Python.
 
 ## What it does
 
-- **Ingestion** (`ingestion.py`) — read/write CSV, JSON and JSON-lines
-  files as lists of dicts, without silently converting types.
+- **Ingestion** (`ingestion.py`) — read CSV, TSV, JSON and JSON-lines,
+  and write CSV and JSON as lists of dicts, without silently converting types.
 - **Schema validation** (`schema.py`) — declarative columns with type,
   nullability, uniqueness, range, allowed-value and regex-pattern
   checks; collects every problem instead of failing on the first.
@@ -51,7 +51,7 @@ reporting), reimplemented in plain Python.
   consistently formatted logger and a JSON-driven pipeline loader.
 - **CLI** (`cli.py`) — `profile`, `convert`, `dedupe`,
   `value-counts` and `load` (into SQLite, with optional upsert key
-  and reject file) commands over CSV/JSON files.
+  and reject file) commands over CSV/TSV/JSON files.
 
 The core uses only the Python standard library (Python 3.10+), so it
 runs without installing dependencies. Pandas is optional and is only
@@ -149,11 +149,20 @@ Use the CLI:
 ```bash
 python3 -m data_pipeline_toolkit profile sample_data/orders.csv
 python3 -m data_pipeline_toolkit convert sample_data/orders.csv orders.json
+python3 -m data_pipeline_toolkit convert feed.tsv feed.json
+python3 -m data_pipeline_toolkit convert feed.csv feed.json --delimiter '|'
 python3 -m data_pipeline_toolkit dedupe sample_data/orders.csv clean.csv --keys order_id
 python3 -m data_pipeline_toolkit value-counts sample_data/orders.csv status
 python3 -m data_pipeline_toolkit value-counts sample_data/orders.csv status --top 3 --percentages
 python3 -m data_pipeline_toolkit load sample_data/orders.csv app.db orders --primary-key order_id --rejects rejects.csv
 ```
+
+All input-reading commands automatically use tabs for `.tsv` (including
+uppercase extensions) and commas for `.csv`. Use `--delimiter` with a
+single non-newline character to override the CSV/TSV input delimiter.
+This option does not change the output format or apply to JSON inputs.
+The library's `read_csv("feed.tsv")` detects the extension too; an
+explicit `read_csv("feed.tsv", delimiter=",")` uses commas instead.
 
 Preview a load by adding `--dry-run`. It reports the inserted, updated
 and rejected counts using an in-memory snapshot of the target database
